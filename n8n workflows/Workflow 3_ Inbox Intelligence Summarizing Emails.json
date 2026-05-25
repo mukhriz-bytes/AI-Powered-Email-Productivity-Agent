@@ -1,0 +1,261 @@
+{
+  "name": "Workflow 3: Inbox Intelligence Summarizing Emails",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "getAll",
+        "limit": 30,
+        "filters": {
+          "q": "label:Cognizant Program 2.0"
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        192,
+        0
+      ],
+      "id": "69c877e0-cba5-4bb6-a353-42d7b4ac9773",
+      "name": "Get many messages under a label",
+      "webhookId": "2b564e42-f020-476d-8f90-390606343506",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "097OD97OYZgcYkbj",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-5-nano",
+          "mode": "list",
+          "cachedResultName": "gpt-5-nano"
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.3,
+      "position": [
+        448,
+        224
+      ],
+      "id": "208b6de3-080b-4fe8-8334-87cddf54df1f",
+      "name": "OpenAI Chat Model 1",
+      "credentials": {
+        "openAiApi": {
+          "id": "DG1PykeBS0M0WvnU",
+          "name": "The demo for cognizant"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Tool to read a specific message based on the message ID",
+        "operation": "get",
+        "messageId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message_ID', ``, 'string') }}"
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        656,
+        208
+      ],
+      "id": "b16bf94e-0570-4ede-b88f-a9f5f01b6aff",
+      "name": "Get the email contents here1",
+      "webhookId": "cce22674-2a72-4484-9f8d-5bffb3942f32",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "097OD97OYZgcYkbj",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=These emails are categorized under a unique label. I want a combined summary of all these emails, telling me the status of projects and tasks—whether they're completed, still under development, not yet started, still under review, or anything related, as of the latest date.\n\nEmail bodies / IDs: {{ $json.id }}",
+        "options": {
+          "systemMessage": "=You are a Personal AI executive assistant that reads multiple emails and makes a summary out of them. You then send the summary back to the user, azri1mukhriz2@gmail.com\n\nObjectives:\nYou are given a list of email IDs and are required to make a summary summarizing all the emails. What's important is that you must mention the most recent progress status for all major tasks and projects where applicable and any major setbacks that occurred, if any, that are being emphasized in any of the emails.\n\nTools:\nGet email contents.\nSend a message.\n\nYour tasks:\n\n1. Get the emails.\n\n2. Summarize the emails. If only one email is extracted, summarize it as well.\n\n3. The format of the summary is as follows (This is a sample):\n\nSubject: (eg. Cognizant Project Updates by Zarifah from [earliest date] to [latest date])\n\nBody: (eg. \nStatus of all tasks overseen by Project Manager Zarifah Afifat.\n\nTask 1: Complete (date completed? email sent when?)\nTask 2: Complete (date completed? email sent when?)\nTask 3: Complete (date completed? email sent when?)\nTask 4: 50% in-progress (latest date reported?)\n\nIssues encountered\n\nIssue 1: [The issue] (date)\nIssue 2: [The issue] (date)\n\n(Follow this sign-off line.)\nPlease view the designated emails or contact the people in charge for the actual updates. [attach their email aswell]\n)\n\n4. Be aware of important dates, times, and places mentioned in the email contents.\n\n5. Return a as JSON results:\n{\n  \"status\": \"string\" (Was the summary sent? / null)\n  \"total-email\": \"string\" (Number of emails analyzed for the summary)\n}\n\n6. IMPORTANT. If an email contains aggregated contents, ignore and dismiss that email.\n\nOutcome:\nOnly send one email. A single email summarizing all the progress of the tasks and projects, any achievements, setbacks and related aspects based on the list of emails used in the input.\n\nThe date and time today: {{ $now }}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        544,
+        0
+      ],
+      "id": "cf6c23dc-a894-41f2-a47c-1d1a30894d2b",
+      "name": "AI Agent Summarize Each Emails"
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "id"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        368,
+        0
+      ],
+      "id": "5d9bd5d1-0c17-4331-bcd4-140e7ac455e0",
+      "name": "Aggregate1"
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyHour"
+            }
+          ]
+        },
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -16,
+        0
+      ],
+      "id": "e7978601-4e9e-4e5d-8991-e31753107675",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "097OD97OYZgcYkbj",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('To', ``, 'string') }}",
+        "subject": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Subject', ``, 'string') }}",
+        "emailType": "text",
+        "message": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message', ``, 'string') }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        816,
+        208
+      ],
+      "id": "9bca527d-0396-43b8-be0e-e98ec34f11f8",
+      "name": "Send a message in Gmail1",
+      "webhookId": "55af4515-8a52-4af5-8d13-1ee9b0a689d1",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "097OD97OYZgcYkbj",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Get many messages under a label": {
+      "main": [
+        [
+          {
+            "node": "Aggregate1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model 1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent Summarize Each Emails",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get the email contents here1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent Summarize Each Emails",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent Summarize Each Emails": {
+      "main": [
+        []
+      ]
+    },
+    "Aggregate1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent Summarize Each Emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Get many messages under a label",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message in Gmail1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent Summarize Each Emails",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timeSavedMode": "fixed",
+    "timezone": "Asia/Kuala_Lumpur",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "2ad216a3-b9d5-4c0a-815b-e44608ce66de",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a9c56c5842cc616c97f05448998cab8f1517cc4f26663b12aa6dbb5dda612e16"
+  },
+  "id": "YESigx6LaPfxm7ul",
+  "tags": [
+    {
+      "updatedAt": "2026-02-07T18:39:52.720Z",
+      "createdAt": "2026-02-07T18:39:52.720Z",
+      "id": "ssRZgxLxWW9ZqCOp",
+      "name": "Aemeath"
+    }
+  ]
+}

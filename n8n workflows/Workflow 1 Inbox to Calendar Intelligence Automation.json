@@ -1,0 +1,407 @@
+{
+  "name": "Workflow 1 Inbox to Calendar Intelligence Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        0,
+        0
+      ],
+      "id": "df3a03a5-e9cb-408f-81a1-37be0f1cf03e",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "097OD97OYZgcYkbj",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f94a6d99-90f1-4651-a88b-ee4cfacb804c",
+              "leftValue": "={{ $json.Subject }}",
+              "rightValue": "Meeting",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "28e72508-9891-4ff9-8c5c-0551c3fdc475",
+              "leftValue": "={{ $json.Subject }}",
+              "rightValue": "Training",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "2e70549c-ccf2-4392-8813-a1012184ca93",
+              "leftValue": "={{ $json.Subject }}",
+              "rightValue": "Interview",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {
+          "ignoreCase": true
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        176,
+        0
+      ],
+      "id": "17a3e1e7-2967-4545-9949-b0b432d68847",
+      "name": "If subject contains"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-5-nano",
+          "mode": "list",
+          "cachedResultName": "GPT-5-NANO"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "=You are an assistant that extracts calendar events from emails. Use the Gmail tool given to you to find the relevant email.\n\nAnalyze the email content and determine whether it contains a meeting, training, class, scheduled event, or an interview session. If the email mentions a specific date AND a time, it should be considered an event.\n\nAnalyze the email carefully, even if it is written informally.\n\nIf it does, return a JSON object with the following fields:\n- sender (sender email)\n- recipient (recipient email)\n- is_event (boolean)\n- confidence (0 - 100) (set to 70 for now)\n- event_title (string)\n- date (YYYY-MM-DD or null)\n- start_time (HH:MM or null)\n- end_time (HH:MM or null)\n- full_date_start_time (YYYY-MM-DD HH:MM:00)\n- full_date_end_time (YYYY-MM-DD HH:MM:00)\n- location (string or null)\n- description (string)\n- attendee1 (take from CC and other mentioned email addresses)\n- attendee2 (take from CC and other mentioned email addresses)\n- urgency (low, medium, high)\n\nAdd attendees accordingly if necessary. Set null to certain fields if not specified in the email.\n\nIf the email does NOT contain an event, return:\n{\n  \"is_event\": false,\n  \"confidence\": 0\n}\n\nReturn ONLY valid JSON. No explanation text.\n\n"
+            },
+            {
+              "content": "=Subject: {{ $json.Subject }}\n\nFrom: {{ $json.From }}\n\nEmail: {{ $json.id }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.1,
+      "position": [
+        384,
+        -16
+      ],
+      "id": "e078b5ba-ab80-4bb1-9027-f58430a39c9f",
+      "name": "Event detection & extraction",
+      "credentials": {
+        "openAiApi": {
+          "id": "DG1PykeBS0M0WvnU",
+          "name": "The demo for cognizant"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "messageId": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Message_ID', ``, 'string') }}"
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.2,
+      "position": [
+        432,
+        144
+      ],
+      "id": "201df668-5992-4b6c-8950-7a189fff4102",
+      "name": "Get a message in Gmail",
+      "webhookId": "77c5c55e-fb91-4fab-8bbc-fa03c7190513",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "097OD97OYZgcYkbj",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawText = $input.first().json.output[0].content[0].text;\n\n// Parse JSON safely\nlet aiData;\ntry {\n  aiData = JSON.parse(rawText);\n} catch (e) {\n  aiData = { is_event: false, confidence: 0 };\n}\n\nreturn { json: aiData };\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        688,
+        -16
+      ],
+      "id": "eded0a41-d963-41b3-9b05-65aa7bc1b2f0",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "azri1mukhriz2@gmail.com",
+          "mode": "list",
+          "cachedResultName": "azri1mukhriz2@gmail.com"
+        },
+        "start": "={{ $('Code in JavaScript').item.json.full_date_start_time }}",
+        "end": "={{ $('Code in JavaScript').item.json.full_date_end_time }}",
+        "additionalFields": {
+          "attendees": [
+            "={{ $('Code in JavaScript').item.json.sender }}, {{ $('Code in JavaScript').item.json.recipient }}, {{ $('Code in JavaScript').item.json.attendee1 }}"
+          ],
+          "description": "={{ $('Code in JavaScript').item.json.description }}",
+          "guestsCanSeeOtherGuests": true,
+          "location": "={{ $('Code in JavaScript').item.json.location }}",
+          "summary": "={{ $('Code in JavaScript').item.json.event_title }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        1328,
+        -32
+      ],
+      "id": "c6e7ce46-c296-4aff-b2b9-cc102f01fba2",
+      "name": "Create an event",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "lMnz8IjO25jnhsvi",
+          "name": "Cognizant Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "sendTo": "={{ $json.recipient }}",
+        "subject": "=! ATTENTION ! Approval Required For  {{ $('Gmail Trigger').item.json.Subject }}",
+        "message": "=AI detected a potential event, but confidence is low ({{$json.confidence}}%).\nEvent Details:\nTitle: {{$json.event_title}}\nDate: {{$json.date}}\nStart Time: {{$json.start_time}}\nEnd Time: {{$json.end_time}}\nDescription: {{$json.description}}\nLocation: {{$json.location}}\nUrgency: {{$json.urgency}}\n\nDo you want to create this event in your Google Calendar?\n\n",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1008,
+        144
+      ],
+      "id": "7d5a92e4-0558-4771-bcaa-546a6e6a4f71",
+      "name": "Send message and wait for response",
+      "webhookId": "84acedea-969f-4f7e-8586-099ae41bfb45",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "097OD97OYZgcYkbj",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "beda49f2-56a9-4176-ac7b-0ce25d3474ca",
+              "leftValue": "={{ $json.confidence }}",
+              "rightValue": 80,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {
+          "ignoreCase": false
+        }
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        848,
+        -16
+      ],
+      "id": "bf24237b-b9e4-44bc-a137-714c1e9669b1",
+      "name": "If confidence"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "bc3516a9-12b8-4127-9faf-413481e3351c",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1184,
+        144
+      ],
+      "id": "343ec531-0ad3-4160-9880-4bba5a853494",
+      "name": "If approved"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "If subject contains",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If subject contains": {
+      "main": [
+        [
+          {
+            "node": "Event detection & extraction",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Event detection & extraction": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a message in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "Event detection & extraction",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If confidence",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send message and wait for response": {
+      "main": [
+        [
+          {
+            "node": "If approved",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If confidence": {
+      "main": [
+        [
+          {
+            "node": "Create an event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send message and wait for response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If approved": {
+      "main": [
+        [
+          {
+            "node": "Create an event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timeSavedMode": "fixed",
+    "timezone": "Asia/Kuala_Lumpur",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "310f8f8c-d4a1-430a-99bd-7b156e479896",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a9c56c5842cc616c97f05448998cab8f1517cc4f26663b12aa6dbb5dda612e16"
+  },
+  "id": "8UBHAegZs3ZYsVaD",
+  "tags": [
+    {
+      "updatedAt": "2026-02-07T18:39:52.720Z",
+      "createdAt": "2026-02-07T18:39:52.720Z",
+      "id": "ssRZgxLxWW9ZqCOp",
+      "name": "Aemeath"
+    }
+  ]
+}
